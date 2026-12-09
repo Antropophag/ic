@@ -6,6 +6,8 @@ services:
   backend:
     volumes:
       - document-data:/app/storage/documents
+      - ./deployment/dev/seed.sh:/app/deployment/dev-seed.sh:ro
+      - ./deployment/dev/signatures:/app/deployment/dev-signatures:ro
       - ./deployment/dev/web.php:/app/deployment/web.php:ro
       - ./deployment/dev/console.php:/app/deployment/console.php:ro
 

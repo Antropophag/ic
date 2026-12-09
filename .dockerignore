@@ -17,3 +17,8 @@ scripts
 prototype
 *.bundle
 *.tar
+
+# Private document storage and dev-only fixtures are never build inputs.
+storage
+deployment/dev/signatures
+deployment/dev/seed.sh

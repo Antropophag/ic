@@ -2,6 +2,7 @@
 set -eu
 cd "$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
 : "${COMPOSE:?COMPOSE must be provided by Makefile}"
+: "${CONTAINER_ENGINE:?CONTAINER_ENGINE must be provided by Makefile}"
 : "${TEST_PROJECT:?TEST_PROJECT must be provided by Makefile}"
 : "${TEST_ENV_FILE:?TEST_ENV_FILE must be provided by Makefile}"
 compose="$COMPOSE -p $TEST_PROJECT --env-file $TEST_ENV_FILE -f compose.test.yaml"
@@ -208,4 +209,24 @@ $compose logs scheduler | grep -q 'Notification worker stopped'
 $compose start scheduler
 service_running scheduler
 
+# Synthetic facsimiles are provisioned only through the dev overlay, never in the image.
+$compose exec -T backend test ! -e /app/deployment/dev-signatures
+$compose exec -T backend test ! -e /app/deployment/dev-seed.sh
+$CONTAINER_ENGINE run --rm \
+  --volume "$PWD/deployment/dev/seed.sh:/app/deployment/dev-seed.sh:ro" \
+  --volume "$PWD/deployment/dev/signatures:/app/deployment/dev-signatures:ro" \
+  --volume "$PWD/scripts/test-dev-signature.sh:/tmp/test-dev-signature.sh:ro" \
+  shlz-test-registry-test-backend sh /tmp/test-dev-signature.sh
+
+# Even with the dev console mounted, a real _test database must reject provisioning.
+$CONTAINER_ENGINE run --rm --network "${TEST_PROJECT}_default" \
+  --env-file "$TEST_ENV_FILE" --env DOCUMENT_STORAGE_PATH=/tmp/refused-signatures \
+  --volume "$PWD/deployment/dev/console.php:/app/deployment/console.php:ro" \
+  --volume "$PWD/deployment/dev/seed.sh:/app/deployment/dev-seed.sh:ro" \
+  --volume "$PWD/deployment/dev/signatures:/app/deployment/dev-signatures:ro" \
+  shlz-test-registry-test-backend sh -ec '
+    if refusal=$(sh /app/deployment/dev-seed.sh 2>&1); then exit 1; fi
+    printf "%s\n" "$refusal" | grep -q "должно оканчиваться на _dev"
+    test ! -e /tmp/refused-signatures
+  '
 echo "Runtime-проверки успешно завершены"

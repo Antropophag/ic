@@ -251,7 +251,7 @@ start_environment() {
   if [ "$environment" = dev ]; then
     run_quiet 'Сборка и запуск сервисов' compose up -d --build --force-recreate
     run_quiet 'Применение миграций' compose run --rm backend php yii migrate/up --interactive=0
-    run_quiet 'Загрузка development-данных' compose run --rm backend php yii dev/seed
+    run_quiet 'Загрузка development-данных' compose run --rm backend sh /app/deployment/dev-seed.sh
     run_quiet 'Настройка break-glass доступа' compose run --rm backend php yii admin/provision-break-glass
   else
     run_quiet 'Сборка образов' compose build backend scheduler frontend
