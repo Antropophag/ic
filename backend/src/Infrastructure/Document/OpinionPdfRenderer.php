@@ -35,7 +35,7 @@ final class OpinionPdfRenderer
         $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $logo = file_get_contents(__DIR__ . '/../../../resources/documents/shlz-logo.png');
         if ($logo === false) {
-            throw new \RuntimeException('Cannot read document logo.');
+            throw new OpinionDocumentException('Cannot read document logo.');
         }
         $title = 'Экспертное заключение' . (isset($data['opinionNumber']) ? ' № ' . $data['opinionNumber'] : '');
         $signature = $data['signature'] ?? null;

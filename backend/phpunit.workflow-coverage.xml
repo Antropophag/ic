@@ -6,6 +6,9 @@
     <testsuites>
         <testsuite name="workflow-integration">
             <file>tests/Unit/Http/Controller/RequestControllerTest.php</file>
+            <file>tests/Unit/Infrastructure/Document/OpinionPdfRendererTest.php</file>
+            <file>tests/Unit/Infrastructure/Document/OpinionSignatureTest.php</file>
+            <file>tests/Integration/Document/OpinionNumberMigrationTest.php</file>
             <file>tests/Integration/Request/RequestRepositoryTest.php</file>
             <file>tests/Integration/Request/RequestRoutesTest.php</file>
             <file>tests/Integration/Request/AttentionDashboardTest.php</file>
@@ -19,6 +22,10 @@
             <file>src/Infrastructure/Request/AttentionQueueScope.php</file>
             <file>src/Infrastructure/Request/SecurityDecisionValidity.php</file>
             <file>src/Infrastructure/Document/DocumentRepository.php</file>
+            <file>src/Infrastructure/Document/DocumentStorage.php</file>
+            <file>src/Infrastructure/Document/OpinionPdfRenderer.php</file>
+            <file>src/Infrastructure/Document/OpinionSignature.php</file>
+            <file>migrations/m261209_000001_number_expert_opinions.php</file>
             <file>src/Infrastructure/Development/DevelopmentRequestSeeder.php</file>
             <file>src/Http/Controller/RequestController.php</file>
             <file>migrations/m261005_000002_add_request_routes.php</file>

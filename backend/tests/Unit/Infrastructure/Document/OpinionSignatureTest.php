@@ -46,6 +46,28 @@ final class OpinionSignatureTest extends TestCase
         (new OpinionSignature($this->directory))->dataUri('test.expert');
     }
 
+    public function testRestoresCallerErrorHandlerAfterInvalidImage(): void
+    {
+        file_put_contents($this->directory . '/test.expert.png', "\x89PNG\r\n\x1a\n");
+        $observed = false;
+        set_error_handler(static function () use (&$observed): bool {
+            $observed = true;
+            return true;
+        });
+        try {
+            try {
+                (new OpinionSignature($this->directory))->dataUri('test.expert');
+                self::fail('Image without pixel data must fail');
+            } catch (\App\Infrastructure\Document\OpinionDocumentException) {
+                // Decoding failed; the caller handler must still be restored.
+            }
+            trigger_error('Caller handler probe', E_USER_WARNING);
+            self::assertTrue($observed);
+        } finally {
+            restore_error_handler();
+        }
+    }
+
     public function testCorruptedConfiguredSignatureFailsInsteadOfPublishingUnsigned(): void
     {
         file_put_contents($this->directory . '/test.expert.png', 'not an image');
