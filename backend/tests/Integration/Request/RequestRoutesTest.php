@@ -530,6 +530,59 @@ final class RequestRoutesTest extends IntegrationTestCase
         yield 'other expert after security' => ['expert', true];
     }
 
+    public function testMissingOpinionSequenceCannotReuseConnectionInsertId(): void
+    {
+        [$id, $manager, $executor, $expert] = $this->fixture();
+        $this->start($id, $manager, $executor);
+        $this->report($id, $executor);
+        $repository = new RequestRepository($this->db());
+        $repository->closeRequest($id, $this->version($id), $manager);
+        $repository->claimExpert($id, $this->version($id), $expert);
+        $version = $this->version($id);
+        $this->db()->createCommand()->delete('{{%opinion_number_sequence}}', ['id' => 1])->execute();
+        $this->db()->createCommand('SELECT LAST_INSERT_ID(12345)')->queryScalar();
+        try {
+            $this->documents()->publishOpinion($id, $expert, 'Образец прошёл испытания.', $version, new OpinionPdfRenderer());
+            self::fail('Missing sequence must abort publication');
+        } catch (\App\Infrastructure\Document\OpinionDocumentException $error) {
+            self::assertSame('Opinion number sequence row is missing.', $error->getMessage());
+        }
+        self::assertSame($version, $this->version($id));
+        self::assertSame(0, (int) $this->scalar('SELECT COUNT(*) FROM {{%expert_opinions}} WHERE request_id = :id', [':id' => $id]));
+    }
+
+    public function testOpinionNumberStartsAtOneAndRollsBackOnFailedPublication(): void
+    {
+        [$id, $manager, $executor, $expert] = $this->fixture();
+        $this->db()->createCommand()->update('{{%opinion_number_sequence}}', ['value' => 0], ['id' => 1])->execute();
+        $this->start($id, $manager, $executor);
+        $this->report($id, $executor);
+        $repository = new RequestRepository($this->db());
+        $repository->closeRequest($id, $this->version($id), $manager);
+        $repository->claimExpert($id, $this->version($id), $expert);
+        mkdir($this->storageRoot . '/signatures');
+        file_put_contents($this->storageRoot . '/signatures/routes.expert.png', 'invalid PNG');
+        $version = $this->version($id);
+        try {
+            $this->documents()->publishOpinion($id, $expert, 'Образец прошёл испытания.', $version, new OpinionPdfRenderer());
+            self::fail('Corrupted signature must abort publication');
+        } catch (\RuntimeException $error) {
+            self::assertSame('Cannot read configured opinion signature.', $error->getMessage());
+        }
+        self::assertSame(0, (int) $this->scalar('SELECT value FROM {{%opinion_number_sequence}} WHERE id = 1'));
+        self::assertSame($version, $this->version($id));
+        self::assertSame(0, (int) $this->scalar('SELECT COUNT(*) FROM {{%expert_opinions}} WHERE request_id = :id', [':id' => $id]));
+        unlink($this->storageRoot . '/signatures/routes.expert.png');
+        $this->documents()->publishOpinion($id, $expert, 'Образец прошёл испытания.', $version, new OpinionPdfRenderer());
+        self::assertSame(1, (int) $this->scalar('SELECT number FROM {{%expert_opinions}} WHERE request_id = :id', [':id' => $id]));
+        try {
+            $this->documents()->publishOpinion($id, $expert, 'Повтор публикации.', $version, new OpinionPdfRenderer());
+            self::fail('Stale publication must fail');
+        } catch (ConcurrentRequestModification) {
+            self::assertSame(1, (int) $this->scalar('SELECT value FROM {{%opinion_number_sequence}} WHERE id = 1'));
+        }
+    }
+
     #[DataProvider('opinionDeleters')]
     public function testOpinionDeletionReopensAndRepublishesWithoutRevivingOldDecisions(string $role, bool $completed): void
     {
@@ -573,6 +626,9 @@ final class RequestRoutesTest extends IntegrationTestCase
             'lockVersion' => $this->version($id), 'decision' => 'approve', 'reason' => 'Нельзя восстановить решение', 'ticketReference' => 'IT-2',
         ])->actionCorrectSecurityDecision($id));
         $next = $this->documents()->publishOpinion($id, $expert, 'Исправленное заключение эксперта.', $this->version($id), new OpinionPdfRenderer());
+        $numbers = $this->db()->createCommand('SELECT number FROM {{%expert_opinions}} WHERE request_id = :id ORDER BY revision', [':id' => $id])->queryColumn();
+        self::assertCount(2, $numbers);
+        self::assertSame((int) $numbers[0] + 1, (int) $numbers[1]);
         self::assertSame(2, $next['revision']);
         self::assertSame('security_review', $next['status']);
         self::assertNull($query->findDetails($id, $manager)['item']['security_mark']);

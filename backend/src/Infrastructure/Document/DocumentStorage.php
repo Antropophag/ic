@@ -16,6 +16,12 @@ final class DocumentStorage
     {
     }
 
+    /** Private, operator-provisioned PNG facsimiles keyed by AD login. */
+    public function signatureDirectory(): string
+    {
+        return $this->root . '/signatures';
+    }
+
     public function store(string $sourcePath): string
     {
         $key = bin2hex(random_bytes(32));

@@ -475,7 +475,7 @@ final class DocumentRepository
         $temporaryPath = null;
         try {
             $request = $this->db->createCommand(
-                'SELECT r.number, r.status, r.route, r.security_review_required, r.lock_version AS lockVersion, r.product_name AS productName, '
+                'SELECT r.number, r.created_at AS requestCreatedAt, actor.ad_login AS expertLogin, r.status, r.route, r.security_review_required, r.lock_version AS lockVersion, r.product_name AS productName, '
                 . 'r.manufacturer, r.supplier, actor.display_name AS expertName, actor.position AS expertPosition, '
                 . 'actor.is_active AS actorIsActive, (expert.user_id = :expert_actor) AS isCurrentExpert '
                 . 'FROM {{%requests}} r JOIN {{%users}} actor ON actor.id = :actor_id '
@@ -510,7 +510,19 @@ final class DocumentRepository
                 'SELECT COALESCE(MAX(revision), 0) + 1 FROM {{%expert_opinions}} WHERE request_id = :request_id',
                 [':request_id' => $requestId],
             )->queryScalar();
+            // DOC-015: serialize allocation across requests; rollback also rolls back the counter.
+            $allocated = $this->db->createCommand(
+                'UPDATE {{%opinion_number_sequence}} SET value = LAST_INSERT_ID(value + 1) WHERE id = 1',
+            )->execute();
+            if ($allocated !== 1) {
+                throw new OpinionDocumentException('Opinion number sequence row is missing.');
+            }
+            $opinionNumber = (int) $this->db->createCommand('SELECT LAST_INSERT_ID()')->queryScalar();
             $pdf = $renderer->render([
+                'opinionNumber' => $opinionNumber,
+                'requestDate' => (new \DateTimeImmutable((string) $request['requestCreatedAt'], new \DateTimeZone('UTC')))
+                    ->setTimezone(new \DateTimeZone('Europe/Moscow'))->format('d.m.Y'),
+                'signature' => (new OpinionSignature($this->storage->signatureDirectory()))->dataUri((string) $request['expertLogin']),
                 'number' => (int) $request['number'],
                 'productName' => \App\Infrastructure\Request\RequestObjects::describe((new \App\Infrastructure\Request\RequestObjects($this->db))->find($requestId)),
                 'manufacturer' => (string) $request['manufacturer'],
@@ -543,6 +555,7 @@ final class DocumentRepository
             $versionId = (int) $this->db->getLastInsertID();
             $this->db->createCommand()->insert('{{%expert_opinions}}', [
                 'request_id' => $requestId,
+                'number' => $opinionNumber,
                 'revision' => $revision,
                 'expert_id' => $actorId,
                 'body' => $body,
@@ -577,7 +590,7 @@ final class DocumentRepository
                 'entity_id' => $requestId,
                 'actor_id' => $actorId,
                 'rule_id' => 'DOC-007',
-                'payload_json' => ['revision' => $revision, 'document_version_id' => $versionId,
+                'payload_json' => ['number' => $opinionNumber, 'revision' => $revision, 'document_version_id' => $versionId,
                     'security_review_required' => $securityReviewRequired, 'to_status' => $targetStatus->value],
                 'created_at' => $now,
             ])->execute();
