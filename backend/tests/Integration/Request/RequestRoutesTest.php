@@ -530,6 +530,27 @@ final class RequestRoutesTest extends IntegrationTestCase
         yield 'other expert after security' => ['expert', true];
     }
 
+    public function testMissingOpinionSequenceCannotReuseConnectionInsertId(): void
+    {
+        [$id, $manager, $executor, $expert] = $this->fixture();
+        $this->start($id, $manager, $executor);
+        $this->report($id, $executor);
+        $repository = new RequestRepository($this->db());
+        $repository->closeRequest($id, $this->version($id), $manager);
+        $repository->claimExpert($id, $this->version($id), $expert);
+        $version = $this->version($id);
+        $this->db()->createCommand()->delete('{{%opinion_number_sequence}}', ['id' => 1])->execute();
+        $this->db()->createCommand('SELECT LAST_INSERT_ID(12345)')->queryScalar();
+        try {
+            $this->documents()->publishOpinion($id, $expert, 'Образец прошёл испытания.', $version, new OpinionPdfRenderer());
+            self::fail('Missing sequence must abort publication');
+        } catch (\App\Infrastructure\Document\OpinionDocumentException $error) {
+            self::assertSame('Opinion number sequence row is missing.', $error->getMessage());
+        }
+        self::assertSame($version, $this->version($id));
+        self::assertSame(0, (int) $this->scalar('SELECT COUNT(*) FROM {{%expert_opinions}} WHERE request_id = :id', [':id' => $id]));
+    }
+
     public function testOpinionNumberStartsAtOneAndRollsBackOnFailedPublication(): void
     {
         [$id, $manager, $executor, $expert] = $this->fixture();

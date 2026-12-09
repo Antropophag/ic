@@ -511,9 +511,12 @@ final class DocumentRepository
                 [':request_id' => $requestId],
             )->queryScalar();
             // DOC-015: serialize allocation across requests; rollback also rolls back the counter.
-            $this->db->createCommand(
+            $allocated = $this->db->createCommand(
                 'UPDATE {{%opinion_number_sequence}} SET value = LAST_INSERT_ID(value + 1) WHERE id = 1',
             )->execute();
+            if ($allocated !== 1) {
+                throw new OpinionDocumentException('Opinion number sequence row is missing.');
+            }
             $opinionNumber = (int) $this->db->createCommand('SELECT LAST_INSERT_ID()')->queryScalar();
             $pdf = $renderer->render([
                 'opinionNumber' => $opinionNumber,
