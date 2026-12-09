@@ -4,17 +4,19 @@
 «Анна Кузнецова». Создана встроенным imagegen 09.12.2026 без использования
 реальных факсимиле; содержит видимую пометку «ДЕМО».
 
-Краткое описание запроса: «Вымышленная подпись А. Кузнецова синей ручкой,
-пометка ДЕМО, горизонтальная композиция на чистом белом фоне, без теней,
-текстуры и подражания подписи реального человека». После первой генерации
-фон очищен отдельным проходом того же инструмента.
+Исходный образец с бумажным фоном сохранён как `legacy/dev.expert-v1.png`.
+В актуальном PNG фон удалён программно без перерисовки штрихов: синий росчерк
+и серая пометка «ДЕМО» выделены из исходных пикселей, белая подложка переведена
+в альфа-канал. Обрезаны только пустые поля, масштаб штрихов не менялся.
 
 Каталог подключается read-only только через `compose.dev.yaml` и исключён
-из Docker build context. При `make dev-up` dev-запуск устанавливает
-PNG в закрытое хранилище, если `signatures/dev.expert.png` ещё отсутствует.
-Существующие файлы не заменяются. Production и test overlay этот каталог
-не подключают. Реальные факсимиле в этот каталог добавлять нельзя.
+из Docker build context. При `make dev-up` отсутствующая подпись устанавливается,
+а точная копия известного v1 заменяется актуальным PNG. Все остальные
+существующие файлы и символьные ссылки сохраняются. Production и test overlay
+этот каталог не подключают. Реальные факсимиле сюда добавлять нельзя.
+Ручную замену файла в dev volume выполняйте только после завершения
+`make dev-up`: установщик не блокирует параллельное ручное копирование.
 
-Финальный промпт встроенному imagegen (обработка только синтетического изображения):
-
-> Clean this synthetic DEVELOPMENT signature asset. Preserve the blue invented handwritten text «А. Кузнецова» and small gray «ДЕМО» label. Replace the entire background with UNIFORM PURE WHITE #FFFFFF, fully opaque. Remove ALL gray haze, glow, gradients, shadows, paper texture, soft cloudy patch, transparency/checkerboard. Flat white everywhere except blue strokes and gray letters. Tight horizontal framing, width about 900 pixels and height about 300 pixels, all content inside frame. It must look like clean blue ink drawn directly on a pristine white PDF page. Output PNG.
+Прозрачность проверяется runtime-тестом: старый образец с фоном проверку
+не проходит, актуальный PNG проходит. Отдельно проверяются обновление v1,
+сохранение пользовательского файла и повторный/параллельный запуск.
