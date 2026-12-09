@@ -219,6 +219,7 @@ $CONTAINER_ENGINE run --rm \
   shlz-test-registry-test-backend sh /tmp/test-dev-signature.sh
 
 # Even with the dev console mounted, a real _test database must reject provisioning.
+# shellcheck disable=SC2016 # $refusal is evaluated inside the disposable container.
 $CONTAINER_ENGINE run --rm --network "${TEST_PROJECT}_default" \
   --env-file "$TEST_ENV_FILE" --env DOCUMENT_STORAGE_PATH=/tmp/refused-signatures \
   --volume "$PWD/deployment/dev/console.php:/app/deployment/console.php:ro" \
