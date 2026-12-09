@@ -41,6 +41,7 @@ erDiagram
         text body
         bigint(20)_unsigned document_version_id FK "-> request_document_versions.id"
         datetime(6) created_at
+        bigint(20)_unsigned number
     }
     idempotency_requests {
         bigint(20)_unsigned id PK
@@ -74,6 +75,10 @@ erDiagram
         datetime(6) created_at
         datetime(6) sent_at
     }
+    opinion_number_sequence {
+        tinyint(3)_unsigned id PK
+        bigint(20)_unsigned value
+    }
     requests {
         bigint(20)_unsigned id PK
         bigint(20)_unsigned number
@@ -99,6 +104,7 @@ erDiagram
         varchar(16) route
         bigint(20)_unsigned route_selected_by FK "-> users.id"
         datetime(6) route_selected_at
+        tinyint(1) security_review_required
     }
     request_assignments {
         bigint(20)_unsigned id PK
