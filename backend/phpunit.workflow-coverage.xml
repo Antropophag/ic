@@ -6,6 +6,7 @@
     <testsuites>
         <testsuite name="workflow-integration">
             <file>tests/Unit/Http/Controller/RequestControllerTest.php</file>
+            <file>tests/Unit/Infrastructure/Document/DocumentStorageTest.php</file>
             <file>tests/Unit/Infrastructure/Document/OpinionPdfRendererTest.php</file>
             <file>tests/Unit/Infrastructure/Document/OpinionSignatureTest.php</file>
             <file>tests/Integration/Document/OpinionNumberMigrationTest.php</file>
