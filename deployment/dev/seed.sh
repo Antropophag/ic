@@ -23,7 +23,7 @@ temporary=$(mktemp "$signature_directory/.dev-expert-XXXXXXXX")
 trap 'rm -f "$temporary"' EXIT HUP INT TERM
 cp /app/deployment/dev-signatures/dev.expert.png "$temporary"
 chmod 600 "$temporary"
-# Recheck known legacy bytes after staging; never upgrade an operator-provided file.
+# Recheck known legacy bytes after staging; manual writes must wait for dev-up to finish.
 if [ "$upgrade" = 1 ]; then
   if [ -f "$destination" ] && [ ! -L "$destination" ] && cmp -s "$legacy" "$destination"; then
     mv -f "$temporary" "$destination"
