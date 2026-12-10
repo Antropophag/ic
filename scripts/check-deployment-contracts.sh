@@ -74,7 +74,16 @@ grep -q '^TEST_ENV_FILE=.env.test$' .env.test
 grep -q '^FRONTEND_PORT=18080$' .env.test
 grep -Fq "\${FRONTEND_PORT:-18080}:8080" compose.test.yaml
 grep -Fq "\${MAILPIT_PORT:-18026}:8025" compose.test.yaml
-grep -Fq "\${FRONTEND_PORT:-8080}:8080" compose.yaml
+grep -Fq "\"127.0.0.1:\${FRONTEND_PORT:-8080}:8080\"" compose.yaml
+for service in frontend backend scheduler mariadb; do
+  awk -v service="$service" '
+    /^  [a-z]+:$/ { active = ($0 == "  " service ":") }
+    active && /^    labels:$/ { labels = 1; next }
+    /^    [^ ]/ { labels = 0 }
+    active && labels && /^      io.portainer.accesscontrol.users: dev_ic$/ { found = 1 }
+    END { exit found ? 0 : 1 }
+  ' compose.yaml
+done
 if grep -Eq '^[[:space:]]*container_name:' compose*.yaml; then
   echo "Fixed container_name is forbidden in Compose files" >&2
   exit 1

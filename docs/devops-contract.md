@@ -97,6 +97,14 @@ GODEBUG=netedns0=0,tlsmlkem=0 BUILD_TLS_COMPAT=1 FRONTEND_PORT=8080 make dev-up
 
 ## Промышленная эксплуатация
 
+Frontend в dev/prod публикуется только на `127.0.0.1:${FRONTEND_PORT}`
+(по умолчанию `8080` в production, `8081` в development). Внешний доступ
+обеспечивает reverse proxy на сервере. Все четыре сервиса в `compose.yaml`
+получают метку Portainer `io.portainer.accesscontrol.users: dev_ic`.
+После обновления выполните `make prod-up` либо `make dev-up` для пересоздания
+контейнеров. Для отката восстановите предыдущий `compose.yaml` и повторите
+соответствующую команду; named volumes сохраняются.
+
 Production Compose содержит `frontend`, `backend`, `scheduler` и `mariadb`.
 `frontend` принимает HTTP, раздаёт production bundle и проксирует `/api` и
 `/health` в PHP-FPM. Используются только project `ic-prod`, `compose.yaml` и
