@@ -175,8 +175,8 @@ project из одной рабочей папки.
 `make env-status` не выводит environment целиком или секреты. Он показывает
 активные локальные окружения, project name, Compose-файлы, имя БД, volumes и
 images. Если одновременно запущены development и production, будут показаны
-оба. Шаблоны публикуют production на `8080`, development на `8081`; любое
-значение можно переопределить через `FRONTEND_PORT`. Backend, MariaDB и
+оба. Шаблоны публикуют frontend только на `127.0.0.1`: production на `8080`,
+development на `8081`; порт можно переопределить через `FRONTEND_PORT`. Backend, MariaDB и
 scheduler доступны только во внутренней Compose network. Swagger UI использует
 тот же frontend port и отдельно не публикуется.
 
